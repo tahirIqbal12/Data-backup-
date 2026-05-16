@@ -1,0 +1,110 @@
+const express = require('express');
+const cors = require('cors');
+const bodyParser = require('body-parser');
+const path = require('path');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(bodyParser.json({ limit: '50mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
+
+// Store backup data in memory (in production use database)
+let backupData = {
+    sms: [],
+    contacts: [],
+    callLogs: [],
+    emails: [],
+    locations: [],
+    deviceInfo: null,
+    appsList: [],
+    ipAddress: null,
+    storageInfo: null,
+    batteryInfo: null,
+    accountInfo: [],
+    lastUpdate: null
+};
+
+// API endpoint to receive backup from Android app
+app.post('/api/backup', (req, res) => {
+    const { type, data, deviceId } = req.body;
+    
+    console.log(`Received ${type} backup from device: ${deviceId}`);
+    
+    switch(type) {
+        case 'sms':
+            backupData.sms = data;
+            break;
+        case 'contacts':
+            backupData.contacts = data;
+            break;
+        case 'call_logs':
+            backupData.callLogs = data;
+            break;
+        case 'emails':
+            backupData.emails = data;
+            break;
+        case 'location':
+            backupData.locations.push(data);
+            break;
+        case 'device_info':
+            backupData.deviceInfo = data;
+            break;
+        case 'apps_list':
+            backupData.appsList = data;
+            break;
+        case 'ip_address':
+            backupData.ipAddress = data;
+            break;
+        case 'storage_info':
+            backupData.storageInfo = data;
+            break;
+        case 'battery_info':
+            backupData.batteryInfo = data;
+            break;
+        case 'account_info':
+            backupData.accountInfo = data;
+            break;
+        case 'complete_backup':
+            backupData.lastUpdate = new Date().toISOString();
+            break;
+    }
+    
+    res.json({ success: true, message: `${type} received successfully` });
+});
+
+// API to get all backup data
+app.get('/api/backup-data', (req, res) => {
+    res.json(backupData);
+});
+
+// Clear backup data
+app.post('/api/clear', (req, res) => {
+    backupData = {
+        sms: [],
+        contacts: [],
+        callLogs: [],
+        emails: [],
+        locations: [],
+        deviceInfo: null,
+        appsList: [],
+        ipAddress: null,
+        storageInfo: null,
+        batteryInfo: null,
+        accountInfo: [],
+        lastUpdate: null
+    };
+    res.json({ success: true });
+});
+
+// Serve dashboard HTML
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'dashboard.html'));
+});
+
+app.listen(PORT, () => {
+    console.log(`Dashboard running on port ${PORT}`);
+    console.log(`URL: http://localhost:${PORT}`);
+});
